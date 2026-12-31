@@ -119,8 +119,8 @@ function getMessageConfig(name) {
     return {
       lines: [
         'Happy New Year everyone',
-        'wishing that the new year brings',
-        'beautiful surprises for us all'
+        'May the new year bring',
+        'wonderful surprises to us all'
       ],
       direction: 'ltr',
       fontScale: 17
@@ -133,7 +133,7 @@ function getMessageConfig(name) {
   if (isEnglish) {
     return {
       lines: [
-        `Happy New Year, ${name}`,
+        `Happy New Year, ${name}!`,
         
       ],
       direction: 'ltr',
@@ -143,7 +143,7 @@ function getMessageConfig(name) {
 
   return {
     lines: [
-      `كل سنة وأنت طيب يا ${name}`,
+      `كل سنة وأنت طيب يا ${name}!`,
       
     ],
     direction: 'rtl',
