@@ -15,11 +15,11 @@ let lastShownIndex = -1;
 const colors = ['#d48e00', '#dbbd81'];
 
 const COUNTDOWN_MARKS = [
-  { time: 1.0, text: '5' },
-  { time: 3.0, text: '4' },
-  { time: 4.0, text: '3' },
-  { time: 6.0, text: '2' },
-  { time: 8.0, text: '1' }
+  { time: 0.0, text: '5' },
+  { time: 1.0, text: '4' },
+  { time: 2.0, text: '3' },
+  { time: 3.0, text: '2' },
+  { time: 4.0, text: '1' }
 ];
 
 function resize() {
@@ -59,7 +59,7 @@ function startSequence() {
   countdownAudio.play();
 }
 
-// عرض الرقم المتوافق مع لحظة الصوت الحالية
+// عرض الرقم المتوافق مع لحظة الصوت الحالية في ملف countdown.wav
 countdownAudio.addEventListener('timeupdate', () => {
   const t = countdownAudio.currentTime;
 
@@ -78,7 +78,7 @@ countdownAudio.addEventListener('timeupdate', () => {
   }
 });
 
-// أول ما ملف الصوت يخلص، يبدأ فيديو الألعاب النارية فوراً
+// أول ما ملف countdown.wav يخلص، يختفي الرقم وتبدأ الألعاب النارية فوراً
 countdownAudio.addEventListener('ended', () => {
   particles = [];
   ctx.clearRect(0, 0, W, H);
@@ -88,11 +88,12 @@ countdownAudio.addEventListener('ended', () => {
 
 // لما الفيديو يخلص، الشرارات تتشكل في السماء فوق البرج ويشتغل صوت الرسالة
 video.addEventListener('ended', () => {
-  const { lines, direction, fontScale } = getMessageConfig(userName);
+  const { lines, direction, fontScale, slowMotion } = getMessageConfig(userName);
   formTextWithSparks(lines, {
     fontScale,
     startYRatio: 0.14,
-    direction
+    direction,
+    slowMotion
   });
 
   messageAudio.currentTime = 0;
@@ -106,24 +107,26 @@ function getMessageConfig(name) {
   if (name === 'ش*') {
     return {
       lines: [
-        'كل سنة وأنتم طيبين',
+        'كل عام وأنتم بخير!',
         'ويا رب السنة الجديدة تكون شايلة',
-        'مفاجآت جميلة لينا كلنا'
+        'مفاجآت جميلة لينا كلنا✨'
       ],
       direction: 'rtl',
-      fontScale: 17
+      fontScale: 17,
+      slowMotion: false
     };
   }
 
   if (name.toUpperCase() === 'SH*') {
     return {
       lines: [
-        'Happy New Year everyone',
-        'May the new year bring',
-        'wonderful surprises to us all'
+        'Happy New Year everyone!',
+        'wishing that the new year brings',
+        'beautiful surprises for us all✨'
       ],
       direction: 'ltr',
-      fontScale: 17
+      fontScale: 17,
+      slowMotion: false
     };
   }
 
@@ -134,20 +137,22 @@ function getMessageConfig(name) {
     return {
       lines: [
         `Happy New Year, ${name}!`,
-        
+        `Wishing you a year full of joy and success✨`
       ],
       direction: 'ltr',
-      fontScale: 13
+      fontScale: 13,
+      slowMotion: true // وقت أطول في التكوين
     };
   }
 
   return {
     lines: [
-      `كل سنة وأنت طيب يا ${name}!`,
-      
+      `كل عام وانت بخير يا ${name}!`,
+      'اتمنى لك سنة مليانة سعادة ونجاح✨'
     ],
     direction: 'rtl',
-    fontScale: 12
+    fontScale: 12,
+    slowMotion: true // وقت أطول في التكوين
   };
 }
 
@@ -156,9 +161,9 @@ function formTextWithSparks(lines, options = {}) {
   const {
     fontScale = 14,
     startYRatio = 0.17,
-    direction = 'rtl'
+    direction = 'rtl',
+    slowMotion = false
   } = options;
-
   const isMobile = W < 640;
   const off = document.createElement('canvas');
   off.width = W;
@@ -205,9 +210,9 @@ function formTextWithSparks(lines, options = {}) {
           ty: y,
           color: colors[Math.floor(Math.random() * colors.length)],
           size: isMobile ? 0.9 + Math.random() * 0.35 : 1.2 + Math.random() * 0.6,
-          speed: isMobile
-            ? 0.14 + Math.random() * 0.08
-            : 0.11 + Math.random() * 0.06,
+          speed: slowMotion
+            ? (isMobile ? 0.045 + Math.random() * 0.03 : 0.035 + Math.random() * 0.025)
+            : (isMobile ? 0.14 + Math.random() * 0.08 : 0.11 + Math.random() * 0.06),
           twinkle: Math.random() * Math.PI * 2
         });
       }
