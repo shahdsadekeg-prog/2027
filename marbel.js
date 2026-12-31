@@ -32,8 +32,9 @@ const STORAGE_KEY = `newyear_${TARGET_YEAR}_username`;
 document.title = `Happy new year ✨ ${TARGET_YEAR} ✨`;
 const homeTitle = document.getElementById('home-title');
 if (homeTitle) {
-  homeTitle.textContent = `أهلاً بسنة ${TARGET_YEAR} ✨`;
+  homeTitle.textContent = `Welcome to ${TARGET_YEAR} ✨`;
 }
+
 
 let W, H;
 let particles = [];
