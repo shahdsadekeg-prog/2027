@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Happy new year ✨ 2027 ✨</title>
+  <title>Happy new year✨</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="marbel.css" />
 </head>
 <body>
-    <audio id="message-audio" src="message-sound.wav" preload="auto"></audio>
-    <audio id="countdown-audio" src="countdown.wav" preload="auto"></audio>
-
+  <audio id="message-audio" src="message-sound.wav" preload="auto"></audio>
+  <audio id="countdown-audio" src="countdown.wav" preload="auto"></audio>
+  <audio id="cheer-audio" src="u_7rd4ftk9lb-happy-new-year-386552.mp3" preload="auto"></audio>
 
 
   <!-- فيديو الخلفية -->
@@ -23,11 +23,23 @@
 
   <!-- شاشة البداية -->
   <div id="view-home" class="card">
-    <h1>أهلاً بسنة 2027 ✨</h1>
+    <h1 id="home-title">أهلاً بسنة 2027 ✨</h1>
     <p class="sub">اكتب اسمك واضغط ابدأ، واستنى المفاجأة بعد ما الألعاب النارية تخلص!</p>
     <input id="home-name" type="text" placeholder="اسمك إيه؟" maxlength="25" />
     <button class="btn-primary" onclick="startExperience()">ابدأ العرض 🎆</button>
   </div>
+
+<!-- شاشة الانتظار قبل 11:59:55 -->
+<div id="view-wait" class="card hidden">
+  <h2 id="wait-title"></h2>
+  <p id="wait-text" class="sub"></p>
+  <div id="wait-timer" class="wait-timer">00:00:00</div>
+</div>
+
+<!-- زرار يظهر بعد الساعة 11:59:55 بدل شاشة الاسم لتشغيل الرسالة والأصوات -->
+<div id="view-show-msg" class="card hidden">
+  <button class="btn-primary" onclick="triggerMessageWithSound()">Show Message ✨</button>
+</div>
 
   <!-- زر إعادة التشغيل (يظهر بعد ما الرسالة تتشكل) -->
   <button id="replay-btn" class="replay-btn hidden" onclick="replay()">إعادة العرض 🔄</button>

@@ -93,6 +93,15 @@ input:focus {
   font-weight: 800;
   cursor: pointer;
 }
+.wait-timer {
+  font-size: clamp(2rem, 8vw, 3.2rem);
+  font-weight: 800;
+  color: #dbbd81;
+  letter-spacing: 2px;
+  margin-top: 12px;
+  direction: ltr;
+}
+
 
 .replay-btn {
   position: fixed;

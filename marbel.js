@@ -3,14 +3,44 @@ const countdownAudio = document.getElementById('countdown-audio');
 const canvas = document.getElementById('fw');
 const ctx = canvas.getContext('2d');
 const homeCard = document.getElementById('view-home');
+const waitCard = document.getElementById('view-wait');
+const showMsgCard = document.getElementById('view-show-msg');
+const waitTitle = document.getElementById('wait-title');
+const waitText = document.getElementById('wait-text');
+const waitTimer = document.getElementById('wait-timer');
 const replayBtn = document.getElementById('replay-btn');
 const messageAudio = document.getElementById('message-audio');
+const cheerAudio = document.getElementById('cheer-audio');
+
+// حساب السنة المستهدفة تلقائياً كل سنة
+const nowDate = new Date();
+const currentYear = nowDate.getFullYear();
+
+// لو إحنا يوم 1 يناير، بنعرض احتفال السنة الحالية (مثلاً 2027)
+// لو إحنا من بعد يوم 1 يناير لحد 31 ديسمبر، بنعد لبداية السنة الجاية (مثلاً 2028)
+const isJanFirst = nowDate.getMonth() === 0 && nowDate.getDate() === 1;
+const TARGET_YEAR = isJanFirst ? currentYear : currentYear + 1;
+
+// ميعاد بدء الـ Countdown: 31 ديسمبر الساعة 11:59:55 مساءً قبل السنة المستهدفة
+let TARGET_TIME = new Date(TARGET_YEAR - 1, 11, 31, 23, 59, 55).getTime();
+
+
+// مفتاح الحفظ مرتبط بالسنة عشان يتجدد تلقائياً كل سنة جديدة
+const STORAGE_KEY = `newyear_${TARGET_YEAR}_username`;
+
+// تحديث عنوان المتصفح وعنوان شاشة البداية تلقائياً بالسنة المستهدفة
+document.title = `Happy new year ✨ ${TARGET_YEAR} ✨`;
+const homeTitle = document.getElementById('home-title');
+if (homeTitle) {
+  homeTitle.textContent = `أهلاً بسنة ${TARGET_YEAR} ✨`;
+}
 
 let W, H;
 let particles = [];
 let animationId = null;
 let userName = '';
 let lastShownIndex = -1;
+let waitInterval = null;
 
 const colors = ['#d48e00', '#dbbd81'];
 
@@ -29,17 +59,135 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// بدء التجربة: إخفاء الكارت وتشغيل الـ Countdown الأول
+// فحص حالة المستخدم والوقت أول ما الصفحة تفتح
+window.addEventListener('DOMContentLoaded', () => {
+  const savedName = localStorage.getItem(STORAGE_KEY);
+  const now = Date.now();
+
+  if (savedName) {
+    // المستخدم سجّل اسمه قبل كده -> مش هنطلب منه يدخله تاني
+    userName = savedName;
+    homeCard.classList.add('hidden');
+
+    if (now < TARGET_TIME) {
+      showWaitScreen(userName);
+    } else {
+      // الوقت عدّى -> نظهر زرار Show Message في نص الشاشة لتشغيل الصوت مع الرسالة
+      showMsgCard.classList.remove('hidden');
+    }
+  } else {
+    // المستخدم لسه ما سجّلش اسمه
+    if (now >= TARGET_TIME) {
+      // فتح بعد الـ countdown أو بعد الساعة 12 -> اسم "my friend" + زرار Show Message
+      userName = 'my friend';
+      homeCard.classList.add('hidden');
+      showMsgCard.classList.remove('hidden');
+    } else {
+      // لسه بدري وما سجّلش -> نظهر شاشة إدخال الاسم
+      homeCard.classList.remove('hidden');
+    }
+  }
+});
+
+// كشف اللغة من الاسم المدخل
+function isEnglishName(name) {
+  if (name.toUpperCase() === 'SH*') return true;
+  if (name === 'ش*') return false;
+  return /[a-zA-Z]/.test(name) && !/[\u0600-\u06FF]/.test(name);
+}
+
+// بدء التجربة عند ضغط زر "ابدأ العرض"
 function startExperience() {
-  userName = document.getElementById('home-name').value.trim() || 'صديقي';
+  const inputName = document.getElementById('home-name').value.trim();
+  userName = inputName || 'my friend';
+
+  // حفظ الاسم عشان لو خرج ورجع تاني ما يدخلوش من جديد
+  localStorage.setItem(STORAGE_KEY, userName);
+
   homeCard.classList.add('hidden');
+  showMsgCard.classList.add('hidden');
   replayBtn.classList.add('hidden');
-  startSequence();
+
+  if (Date.now() < TARGET_TIME) {
+    showWaitScreen(userName);
+  } else {
+    startSequence();
+  }
+}
+
+// عند الضغط على زرار Show Message (بيسمح للمتصفح بتشغيل الأصوات عادي)
+function triggerMessageWithSound() {
+  showMsgCard.classList.add('hidden');
+  showMessageDirectly(userName, true);
+}
+
+// عرض شاشة الانتظار بالوقت المتبقي قبل 11:59:55
+function showWaitScreen(name) {
+  const isEng = isEnglishName(name);
+
+  waitCard.dir = isEng ? 'ltr' : 'rtl';
+  if (isEng) {
+    waitTitle.textContent = `Almost time! ✨`;
+    waitText.textContent = `Your surprise will appear right after the countdown ends!`;
+  } else {
+    waitTitle.textContent = `فاضل شوية صغيرة! ✨`;
+    waitText.textContent = `المفاجأة هتظهرلك أول ما الـ Countdown يخلص!`;
+  }
+
+  waitCard.classList.remove('hidden');
+
+  updateWaitTimer();
+  clearInterval(waitInterval);
+  waitInterval = setInterval(updateWaitTimer, 1000);
+}
+
+function updateWaitTimer() {
+  const remaining = TARGET_TIME - Date.now();
+
+  if (remaining <= 0) {
+    clearInterval(waitInterval);
+    waitInterval = null;
+    waitCard.classList.add('hidden');
+    startSequence();
+    return;
+  }
+
+  const totalSeconds = Math.ceil(remaining / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  waitTimer.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+}
+
+// عرض الرسالة مباشرة (مع إمكانية تشغيل الصوتيات)
+function showMessageDirectly(name, playSound = false) {
+  const { lines, direction, fontScale } = getMessageConfig(name);
+  formTextWithSparks(lines, {
+    fontScale,
+    startYRatio: 0.14,
+    direction
+  });
+
+  if (playSound) {
+    cheerAudio.pause();
+    cheerAudio.currentTime = 0;
+
+    messageAudio.pause();
+    messageAudio.currentTime = 0;
+    messageAudio.play().catch(() => {});
+  }
+
+  replayBtn.classList.remove('hidden');
 }
 
 // إعادة العرض مباشرة (الـ Countdown ثم الألعاب النارية من غير شاشة الاسم)
 function replay() {
   replayBtn.classList.add('hidden');
+  waitCard.classList.add('hidden');
+  showMsgCard.classList.add('hidden');
+  clearInterval(waitInterval);
   startSequence();
 }
 
@@ -55,8 +203,11 @@ function startSequence() {
   messageAudio.pause();
   messageAudio.currentTime = 0;
 
+  cheerAudio.pause();
+  cheerAudio.currentTime = 0;
+
   lastShownIndex = -1;
-  countdownAudio.play();
+  countdownAudio.play().catch(() => {});
 }
 
 // عرض الرقم المتوافق مع لحظة الصوت الحالية في ملف countdown.wav
@@ -83,23 +234,18 @@ countdownAudio.addEventListener('ended', () => {
   particles = [];
   ctx.clearRect(0, 0, W, H);
   video.currentTime = 0;
-  video.play();
+  video.play().catch(() => {});
 });
 
-// لما الفيديو يخلص، الشرارات تتشكل في السماء فوق البرج ويشتغل صوت الرسالة
+// لما الفيديو يخلص، الشرارات تتشكل في السماء فوق البرج ويشتغل صوت الـ drums
 video.addEventListener('ended', () => {
-  const { lines, direction, fontScale, slowMotion } = getMessageConfig(userName);
-  formTextWithSparks(lines, {
-    fontScale,
-    startYRatio: 0.14,
-    direction,
-    slowMotion
-  });
+  showMessageDirectly(userName, true);
+});
 
-  messageAudio.currentTime = 0;
-  messageAudio.play().catch(() => {});
-
-  replayBtn.classList.remove('hidden');
+// أول ما صوت الـ drums يخلص، يشتغل صوت التهنئة الجديد فوراً
+messageAudio.addEventListener('ended', () => {
+  cheerAudio.currentTime = 0;
+  cheerAudio.play().catch(() => {});
 });
 
 // تحديد الرسالة حسب الاسم المدخل ولغته
@@ -109,11 +255,10 @@ function getMessageConfig(name) {
       lines: [
         'كل عام وأنتم بخير!',
         'ويا رب السنة الجديدة تكون شايلة',
-        'مفاجآت جميلة لينا كلنا✨'
+        'مفاجآت جميلة لينا كلنا'
       ],
       direction: 'rtl',
-      fontScale: 17,
-      slowMotion: false
+      fontScale: 17
     };
   }
 
@@ -122,37 +267,31 @@ function getMessageConfig(name) {
       lines: [
         'Happy New Year everyone!',
         'wishing that the new year brings',
-        'beautiful surprises for us all✨'
+        'beautiful surprises for us all'
       ],
       direction: 'ltr',
-      fontScale: 17,
-      slowMotion: false
+      fontScale: 17
     };
   }
 
-  // فحص إذا كان الاسم يحتوي على حروف إنجليزية (وبدون حروف عربية)
-  const isEnglish = /[a-zA-Z]/.test(name) && !/[\u0600-\u06FF]/.test(name);
-
-  if (isEnglish) {
+  if (isEnglishName(name)) {
     return {
       lines: [
         `Happy New Year, ${name}!`,
-        `Wishing you a year full of joy and success✨`
+        `Wishing you a year full of joy and success!`
       ],
       direction: 'ltr',
-      fontScale: 13,
-      slowMotion: true // وقت أطول في التكوين
+      fontScale: 13
     };
   }
 
   return {
     lines: [
       `كل عام وانت بخير يا ${name}!`,
-      'اتمنى لك سنة مليانة سعادة ونجاح✨'
+      'اتمنى لك سنة مليانة سعادة ونجاح!'
     ],
     direction: 'rtl',
-    fontScale: 12,
-    slowMotion: true // وقت أطول في التكوين
+    fontScale: 12
   };
 }
 
@@ -161,8 +300,7 @@ function formTextWithSparks(lines, options = {}) {
   const {
     fontScale = 14,
     startYRatio = 0.17,
-    direction = 'rtl',
-    slowMotion = false
+    direction = 'rtl'
   } = options;
   const isMobile = W < 640;
   const off = document.createElement('canvas');
@@ -170,7 +308,6 @@ function formTextWithSparks(lines, options = {}) {
   off.height = H;
   const octx = off.getContext('2d');
 
-  // حساب حجم خط أكبر وأوضح
   let fontSize;
   if (fontScale < 10) {
     fontSize = isMobile
@@ -210,9 +347,9 @@ function formTextWithSparks(lines, options = {}) {
           ty: y,
           color: colors[Math.floor(Math.random() * colors.length)],
           size: isMobile ? 0.9 + Math.random() * 0.35 : 1.2 + Math.random() * 0.6,
-          speed: slowMotion
-            ? (isMobile ? 0.045 + Math.random() * 0.03 : 0.035 + Math.random() * 0.025)
-            : (isMobile ? 0.14 + Math.random() * 0.08 : 0.11 + Math.random() * 0.06),
+          speed: isMobile
+            ? 0.14 + Math.random() * 0.08
+            : 0.11 + Math.random() * 0.06,
           twinkle: Math.random() * Math.PI * 2
         });
       }
