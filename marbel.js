@@ -4,6 +4,7 @@ const canvas = document.getElementById('fw');
 const ctx = canvas.getContext('2d');
 const homeCard = document.getElementById('view-home');
 const replayBtn = document.getElementById('replay-btn');
+const messageAudio = document.getElementById('message-audio');
 
 let W, H;
 let particles = [];
@@ -50,8 +51,11 @@ function startSequence() {
 
   countdownAudio.pause();
   countdownAudio.currentTime = 0;
-  lastShownIndex = -1;
 
+  messageAudio.pause();
+  messageAudio.currentTime = 0;
+
+  lastShownIndex = -1;
   countdownAudio.play();
 }
 
@@ -82,7 +86,7 @@ countdownAudio.addEventListener('ended', () => {
   video.play();
 });
 
-// لما الفيديو يخلص، الشرارات تتشكل في السماء فوق البرج
+// لما الفيديو يخلص، الشرارات تتشكل في السماء فوق البرج ويشتغل صوت الرسالة
 video.addEventListener('ended', () => {
   const { lines, direction, fontScale } = getMessageConfig(userName);
   formTextWithSparks(lines, {
@@ -90,10 +94,14 @@ video.addEventListener('ended', () => {
     startYRatio: 0.14,
     direction
   });
+
+  messageAudio.currentTime = 0;
+  messageAudio.play().catch(() => {});
+
   replayBtn.classList.remove('hidden');
 });
 
-// تحديد الرسالة حسب الاسم المدخل
+// تحديد الرسالة حسب الاسم المدخل ولغته
 function getMessageConfig(name) {
   if (name === 'ش*') {
     return {
@@ -103,7 +111,7 @@ function getMessageConfig(name) {
         'مفاجآت جميلة لينا كلنا'
       ],
       direction: 'rtl',
-      fontScale: 17 // أكبر من 24
+      fontScale: 17
     };
   }
 
@@ -115,7 +123,21 @@ function getMessageConfig(name) {
         'beautiful surprises for us all'
       ],
       direction: 'ltr',
-      fontScale: 17 // أكبر من 24
+      fontScale: 17
+    };
+  }
+
+  // فحص إذا كان الاسم يحتوي على حروف إنجليزية (وبدون حروف عربية)
+  const isEnglish = /[a-zA-Z]/.test(name) && !/[\u0600-\u06FF]/.test(name);
+
+  if (isEnglish) {
+    return {
+      lines: [
+        `Happy New Year, ${name}`,
+        '2027'
+      ],
+      direction: 'ltr',
+      fontScale: 13
     };
   }
 
@@ -125,7 +147,7 @@ function getMessageConfig(name) {
       '2027'
     ],
     direction: 'rtl',
-    fontScale: 12 // أكبر من 14
+    fontScale: 12
   };
 }
 
@@ -162,7 +184,7 @@ function formTextWithSparks(lines, options = {}) {
   octx.direction = direction;
 
   const startY = H * (isMobile ? Math.max(0.20, startYRatio) : startYRatio);
-  const lineGap = fontSize * 1.48; // مسافة أوسع سنة بين السطور عشان الوضوح
+  const lineGap = fontSize * 1.48;
 
   lines.forEach((line, i) => {
     octx.fillText(line, W / 2, startY + i * lineGap, W * 0.92);
@@ -182,12 +204,10 @@ function formTextWithSparks(lines, options = {}) {
           tx: x,
           ty: y,
           color: colors[Math.floor(Math.random() * colors.length)],
-          // نقاط أدق عشان الحروف تبان مرسومة بوضوح من غير ما تسيح
           size: isMobile ? 0.9 + Math.random() * 0.35 : 1.2 + Math.random() * 0.6,
           speed: isMobile
-            ? 0.14 + Math.random() * 0.08  // أسرع جداً على الموبايل
-            : 0.11 + Math.random() * 0.06, // أسرع على الكمبيوتر
-
+            ? 0.14 + Math.random() * 0.08
+            : 0.11 + Math.random() * 0.06,
           twinkle: Math.random() * Math.PI * 2
         });
       }
@@ -211,7 +231,6 @@ function animate() {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = p.color;
     ctx.shadowColor = p.color;
-    // توهج أخف عشان حدود الحروف تبقى حادة جداً ومقروءة
     ctx.shadowBlur = isMobile ? 1.5 : 4;
 
     ctx.beginPath();
