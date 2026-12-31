@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ألعاب نارية 2027 ✨</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="marbel.css" />
+</head>
+<body>
+
+    <audio id="countdown-audio" src="Recording (2).m4a" preload="auto"></audio>
+
+
+  <!-- فيديو الخلفية -->
+  <video id="bg-video" playsinline>
+    <source src="video_1.mp4" type="video/mp4" />
+  </video>
+
+  <!-- طبقة شفافة فوق الفيديو لتشكيل الكلام بالشرارات -->
+  <canvas id="fw"></canvas>
+
+  <!-- شاشة البداية -->
+  <div id="view-home" class="card">
+    <h1>أهلاً بسنة 2027 ✨</h1>
+    <p class="sub">اكتب اسمك واضغط ابدأ، واستنى المفاجأة بعد ما الألعاب النارية تخلص!</p>
+    <input id="home-name" type="text" placeholder="اسمك إيه؟" maxlength="25" />
+    <button class="btn-primary" onclick="startExperience()">ابدأ العرض 🎆</button>
+  </div>
+
+  <!-- زر إعادة التشغيل (يظهر بعد ما الرسالة تتشكل) -->
+  <button id="replay-btn" class="replay-btn hidden" onclick="replay()">إعادة العرض 🔄</button>
+
+  <script src="marbel.js"></script>
+</body>
+</html>
