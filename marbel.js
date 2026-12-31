@@ -134,7 +134,7 @@ function getMessageConfig(name) {
     return {
       lines: [
         `Happy New Year, ${name}`,
-        '2027'
+        
       ],
       direction: 'ltr',
       fontScale: 13
@@ -144,7 +144,7 @@ function getMessageConfig(name) {
   return {
     lines: [
       `كل سنة وأنت طيب يا ${name}`,
-      '2027'
+      
     ],
     direction: 'rtl',
     fontScale: 12
